@@ -1,0 +1,22 @@
+[project]
+name = "smart_task_cli"
+version = "0.1.0"
+requires-python = ">=3.9"
+dependencies = ["click>=8.0"]
+
+[project.scripts]
+smart-task-cli = "task_manager.cli:cli"
+
+[project.optional-dependencies]
+dev = ["pytest", "black", "flake8", "mypy"]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["task_manager*"]
+
+[tool.black]
+line-length = 88
