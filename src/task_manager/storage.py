@@ -10,26 +10,45 @@ class JSONStorage:
 
     def _load_tasks(self) -> list:
         # Загружает задачи из файла JSON. Если файла нет, возвращает пустой список.
-        pass
+        if not self.file_path.exists():
+            return []
+
+        with open(self.file_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return [Task.from_dict(item) for item in data]
 
     def _save_tasks(self) -> None:
         # Сохраняет текущий список задач (self.tasks) в файл JSON.
-        pass
+        data = [task.to_dict() for task in self.tasks]
+        with open(self.file_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
 
     def add_task(self, title: str, description: str = "") -> Task:
         # Создает новую задачу (Task) с уникальным ID, добавляет в self.tasks и сохраняет.
         # Возвращает созданную задачу.
-        pass
+        if not self.tasks:
+            new_id = 1
+        else:
+            new_id = max(task.id for task in self.tasks) + 1
+
+        # Создаем задачу
+        task = Task(new_id, title, description)
+        self.tasks.append(task)
+        self._save_tasks()
+        return task
 
     def get_all_tasks(self) -> list[Task]:
         # Возвращает список всех задач.
-        pass
+        return self.tasks.copy()
 
-    def get_task_by_id(self, task_id: int) -> Task | None:
+    def get_task_by_id(self, task_id: int): # -> Task | None:
         # Находит и возвращает задачу по ID. Если не найдено, возвращает None.
-        pass
+        for task in self.tasks:
+            if task.id == task_id:
+                return task
+        return None
 
-    def update_task(self, task_id: int, **kwargs) -> Task | None:
+    def update_task(self, task_id: int, **kwargs): # -> Task | None:
         # Обновляет поля задачи (title, description, status) по ID и сохраняет.
         # Возвращает обновленную задачу или None, если задача не найдена.
         pass

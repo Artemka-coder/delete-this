@@ -3,6 +3,7 @@
 dist/
 build/
 *.egg
+*.json
 
 # Виртуальное окружение
 venv/

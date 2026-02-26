@@ -1,4 +1,5 @@
 import datetime as dt 
+from typing import Dict, Any, Optional
 
 
 class Task:
@@ -11,3 +12,34 @@ class Task:
 
     def __str__(self):
         return f'[{self.id}] {self.title} - {self.status}'
+    
+    def to_dict(self) -> Dict[str, Any]:
+        """Преобразует задачу в словарь для сохранения в JSON."""
+        return {
+            'id': self.id,
+            'title': self.title,
+            'description': self.description,
+            'status': self.status,
+            'created_at': self.created_at.isoformat()  # конвертируем datetime в строку
+        }
+    
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'Task':
+        """Создает задачу из словаря (загруженного из JSON)."""
+        # Создаем задачу без даты (она установится в __init__ как текущая)
+        task = cls(
+            id=data['id'],
+            title=data['title'],
+            description=data.get('description', '')  # .get на случай, если поля нет
+        )
+        
+        # Восстанавливаем статус, если он есть в данных
+        if 'status' in data:
+            task.status = data['status']
+        
+        # Восстанавливаем дату создания, если она есть
+        if 'created_at' in data:
+            # Преобразуем строку обратно в datetime
+            task.created_at = dt.datetime.fromisoformat(data['created_at'])
+        
+        return task
