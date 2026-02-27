@@ -1,11 +1,16 @@
+"""Модели данных для менеджера задач."""
+
 import datetime as dt
 from typing import Any, Dict
 
 
 class Task:
+    """Модель задачи (task)."""
+
     VALID_STATUSES = ["pending", "in_progress", "completed"]
 
     def __init__(self, id: int, title: str, description: str = ""):
+        """Инициализация задачи."""
         self.id = id
         self.title = title
         self.description = description
@@ -13,6 +18,7 @@ class Task:
         self.created_at = dt.datetime.now()
 
     def __str__(self):
+        """Вывод на печать объекта task."""
         return f"[{self.id}] {self.title} - {self.status}"
 
     @property
@@ -32,17 +38,16 @@ class Task:
             "title": self.title,
             "description": self.description,
             "status": self.status,
-            "created_at": self.created_at.isoformat(),  # конвертируем datetime в строку
+            "created_at": self.created_at.isoformat(),
         }
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Task":
         """Создает задачу из словаря (загруженного из JSON)."""
-        # Создаем задачу без даты (она установится в __init__ как текущая)
         task = cls(
             id=data["id"],
             title=data["title"],
-            description=data.get("description", ""),  # .get на случай, если поля нет
+            description=data.get("description", ""),
         )
 
         # Восстанавливаем статус, если он есть в данных

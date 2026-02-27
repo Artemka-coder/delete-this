@@ -8,7 +8,7 @@ dependencies = ["click>=8.0"]
 smart-task-cli = "task_manager.cli:cli"
 
 [project.optional-dependencies]
-dev = ["pytest", "black", "flake8", "mypy"]
+dev = ["pytest", "black", "flake8", "mypy", "pydocstyle"]
 
 [build-system]
 requires = ["setuptools"]

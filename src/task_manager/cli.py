@@ -1,3 +1,5 @@
+"""CLI интерфейс для менеджера задач."""
+
 import click
 
 from .models import Task
@@ -8,13 +10,13 @@ storage = JSONStorage()
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
 def cli():
-    """Умный менеджер задач"""
+    """Умный менеджер задач."""
     pass
 
 
 @cli.command()
 def hello():
-    """Показать приветствие"""
+    """Показать приветствие."""
     click.echo("Привет от Smart Task CLI!")
 
 

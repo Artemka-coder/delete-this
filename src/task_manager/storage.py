@@ -1,3 +1,5 @@
+"""Хранилище данных в JSON формате."""
+
 import json
 from pathlib import Path
 from typing import Optional
@@ -6,7 +8,10 @@ from .models import Task
 
 
 class JSONStorage:
+    """Менеджер для работы с данными."""
+
     def __init__(self, file_path: str = "tasks.json"):
+        """Инициализация менеджера."""
         self.file_path = Path(file_path)
         self.tasks = self._load_tasks()
 
@@ -26,9 +31,7 @@ class JSONStorage:
             json.dump(data, f, ensure_ascii=False, indent=2)
 
     def add_task(self, title: str, description: str = "") -> Task:
-        # Создает новую задачу (Task) с уникальным ID, добавляет в self.tasks
-        # и сохраняет.
-        # Возвращает созданную задачу.
+        """Создает новую задачу (Task) с уникальным ID."""
         if not self.tasks:
             new_id = 1
         else:
@@ -41,19 +44,18 @@ class JSONStorage:
         return task
 
     def get_all_tasks(self) -> list[Task]:
-        # Возвращает список всех задач.
+        """Возвращает список всех задач."""
         return self.tasks.copy()
 
     def get_task_by_id(self, task_id: int) -> Optional[Task]:
-        # Находит и возвращает задачу по ID. Если не найдено, возвращает None.
+        """Находит и возвращает задачу по ID."""
         for task in self.tasks:
             if task.id == task_id:
                 return task
         return None
 
     def update_task(self, task_id: int, **kwargs) -> Optional[Task]:
-        # Обновляет поля задачи (title, description, status) по ID и сохраняет.
-        # Возвращает обновленную задачу или None, если задача не найдена.
+        """Обновляет поля задачи (title, description, status) по ID и сохраняет."""
         task = self.get_task_by_id(task_id)
         if not task:
             return None
@@ -74,7 +76,7 @@ class JSONStorage:
         return task
 
     def delete_task(self, task_id: int) -> bool:
-        # Удаляет задачу по ID. Возвращает True, если удаление успешно, иначе False.
+        """Удаляет задачу по ID. Возвращает True, если удаление успешно, иначе False."""
         for i, task in enumerate(self.tasks):
             if task.id == task_id:
                 # Удаляем задачу из списка
