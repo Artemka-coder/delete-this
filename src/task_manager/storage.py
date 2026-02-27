@@ -1,5 +1,7 @@
 import json
 from pathlib import Path
+from typing import Optional
+
 from .models import Task
 
 
@@ -24,7 +26,8 @@ class JSONStorage:
             json.dump(data, f, ensure_ascii=False, indent=2)
 
     def add_task(self, title: str, description: str = "") -> Task:
-        # Создает новую задачу (Task) с уникальным ID, добавляет в self.tasks и сохраняет.
+        # Создает новую задачу (Task) с уникальным ID, добавляет в self.tasks
+        # и сохраняет.
         # Возвращает созданную задачу.
         if not self.tasks:
             new_id = 1
@@ -41,18 +44,43 @@ class JSONStorage:
         # Возвращает список всех задач.
         return self.tasks.copy()
 
-    def get_task_by_id(self, task_id: int): # -> Task | None:
+    def get_task_by_id(self, task_id: int) -> Optional[Task]:
         # Находит и возвращает задачу по ID. Если не найдено, возвращает None.
         for task in self.tasks:
             if task.id == task_id:
                 return task
         return None
 
-    def update_task(self, task_id: int, **kwargs): # -> Task | None:
+    def update_task(self, task_id: int, **kwargs) -> Optional[Task]:
         # Обновляет поля задачи (title, description, status) по ID и сохраняет.
         # Возвращает обновленную задачу или None, если задача не найдена.
-        pass
+        task = self.get_task_by_id(task_id)
+        if not task:
+            return None
+
+        # Обновляем только переданные поля
+        if "title" in kwargs:
+            task.title = kwargs["title"]
+
+        if "description" in kwargs:
+            task.description = kwargs["description"]
+
+        if "status" in kwargs:
+            task.status = kwargs["status"]
+
+        # Сохраняем изменения
+        self._save_tasks()
+
+        return task
 
     def delete_task(self, task_id: int) -> bool:
         # Удаляет задачу по ID. Возвращает True, если удаление успешно, иначе False.
-        pass
+        for i, task in enumerate(self.tasks):
+            if task.id == task_id:
+                # Удаляем задачу из списка
+                del self.tasks[i]
+                # Сохраняем изменения
+                self._save_tasks()
+                return True
+        # Задача не найдена
+        return False
