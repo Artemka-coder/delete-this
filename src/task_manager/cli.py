@@ -1,6 +1,7 @@
 """CLI интерфейс для менеджера задач."""
 
 import click
+from flask import Blueprint
 
 from .models import Task
 from .storage import JSONStorage
@@ -17,24 +18,19 @@ def cli():
 @cli.command()
 def hello():
     """Показать приветствие."""
-    click.echo("Привет от Smart Task CLI!")
+    click.echo("Привет!")
 
 
 @cli.command()
 def list():
     """Показать все задачи."""
-    tasks = storage.get_all_tasks()
-    if not tasks:
-        click.echo("Задач пока нет.")
-        return
-
-    for task in tasks:
-        click.echo(str(task))
-
+    bp = Blueprint('tasks', __name__, url_prefix='/tasks')
+    
 
 @cli.command()
 @click.argument("title")
 @click.option("--description", "-d", default="", help="Описание задачи")
+@bp.route('/add', methods=['GET', 'POST'])
 def add(title, description):
     """Добавить новую задачу."""
     task = storage.add_task(title, description)

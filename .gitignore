@@ -1,23 +1,27 @@
-# Дистрибутивы и метаданные пакетов
 *.egg-info/
 dist/
 build/
 *.egg
 *.json
-
-# Виртуальное окружение
 venv/
 .venv/
 env/
-
-# Кэш Python
 __pycache__/
 *.py[cod]
 *$py.class
-
-# IDE
 .vscode/
-
-# Системные файлы
 .DS_Store
 Thumbs.db
+*.db
+*.db-journal
+instance/
+tasks.json
+/.venv/
+.idea/
+.git/
+src/smart_task_cli.egg-info/
+src/task_manager/__pycache__/
+/tests/
+.mypy_cache
+migrations
+experement.py

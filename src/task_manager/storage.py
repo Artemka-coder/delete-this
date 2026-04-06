@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 from typing import Optional
+from datetime import datetime, timezone
 
 from .models import Task
 
@@ -36,11 +37,15 @@ class JSONStorage:
             new_id = 1
         else:
             new_id = max(task.id for task in self.tasks) + 1
-
-        # Создаем задачу
-        task = Task(new_id, title, description)
-        self.tasks.append(task)
-        self._save_tasks()
+        task = Task( 
+            title=title, 
+            description=description, 
+            status="pending", 
+            created_at=datetime.now(timezone.utc) 
+        ) 
+        task.id = new_id 
+        self.tasks.append(task) 
+        self._save_tasks() 
         return task
 
     def get_all_tasks(self) -> list[Task]:

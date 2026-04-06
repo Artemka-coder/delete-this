@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Задача #{{ task.id }}{% endblock %}
+
+{% block content %}
+<div class="task-detail">
+    <h1>{{ task.title }}</h1>
+
+    <div class="task-meta" style="background-color: #f8f9fa; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+        <p><strong>ID:</strong> {{ task.id }}</p>
+        <p><strong>Статус:</strong> 
+            <span style="
+                {% if task.status == 'pending' %}color: #ff9800;
+                {% elif task.status == 'in_progress' %}color: #2196f3;
+                {% else %}color: #4caf50;{% endif %}
+                font-weight: bold;
+            ">{{ task.status }}</span>
+        </p>
+        <p><strong>Приоритет:</strong> 
+            {% if task.priority == 1 %}🟢 Низкий
+            {% elif task.priority == 2 %}🟡 Средний
+            {% else %}🔴 Высокий{% endif %}
+        </p>
+        <p><strong>Создано:</strong> {{ task.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+    </div>
+
+    <div class="task-description" style="margin: 1rem 0;">
+        <h3>Описание:</h3>
+        <p style="background-color: white; padding: 1rem; border-radius: 4px; border: 1px solid #ddd;">
+            {{ task.description or 'Нет описания' }}
+        </p>
+    </div>
+
+    <div class="task-actions" style="margin-top: 2rem;">
+        <a href="{{ url_for('tasks.edit_task', task_id=task.id) }}" 
+           style="display: inline-block; background-color: #2196f3; color: white; padding: 0.5rem 1rem; text-decoration: none; border-radius: 4px; margin-right: 1rem;">
+            ✏️ Редактировать
+        </a>
+
+        <form action="{{ url_for('tasks.delete_task', task_id=task.id) }}" 
+              method="POST" 
+              style="display: inline;">
+            <button type="submit" 
+                    onclick="return confirm('Вы уверены, что хотите удалить задачу?')"
+                    style="background-color: #f44336; color: white; padding: 0.5rem 1rem; border: none; border-radius: 4px; cursor: pointer;">
+                🗑️ Удалить
+            </button>
+        </form>
+
+        <a href="{{ url_for('tasks.list_tasks') }}" 
+           style="margin-left: 1rem; color: #666; text-decoration: none;">
+            ← Назад к списку
+        </a>
+    </div>
+</div>
+{% endblock %}

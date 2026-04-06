@@ -1,14 +1,15 @@
 [project]
-name = "smart_task_cli"
-version = "0.1.0"
+name = "task-manager-flask" # Новое имя проекта
+version = "0.2.0" # Повышаем версию для Flask
 requires-python = ">=3.9"
-dependencies = ["click>=8.0"]
+dependencies = ["click>=8.0", "flask>=2.0", "flask-sqlalchemy>=3.0", "flask-migrate>=4.0"]
 
 [project.scripts]
-smart-task-cli = "task_manager.cli:cli"
+tasks = "task_manager.cli:cli" # Заменим на короткое имя
 
 [project.optional-dependencies]
 dev = ["pytest", "black", "flake8", "mypy", "pydocstyle"]
+debug = ["ipython>=8.0", "ipdb"]
 
 [build-system]
 requires = ["setuptools"]
