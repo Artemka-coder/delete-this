@@ -1,94 +1,111 @@
-"""CLI интерфейс для менеджера задач."""
-
 import click
-from flask import Blueprint
+from . import db
+from .models import User, Task
 
-from .models import Task
-from .storage import JSONStorage
-
-storage = JSONStorage()
-
-
-@click.group(context_settings={"help_option_names": ["-h", "--help"]})
+@click.group()
 def cli():
-    """Умный менеджер задач."""
+    """Task Manager CLI — управление задачами из терминала."""
     pass
 
+# ============ РАБОТА С ПОЛЬЗОВАТЕЛЯМИ ============
 
 @cli.command()
-def hello():
-    """Показать приветствие."""
-    click.echo("Привет!")
-
-
-@cli.command()
-def list():
-    """Показать все задачи."""
-    bp = Blueprint('tasks', __name__, url_prefix='/tasks')
-    
-
-@cli.command()
-@click.argument("title")
-@click.option("--description", "-d", default="", help="Описание задачи")
-@bp.route('/add', methods=['GET', 'POST'])
-def add(title, description):
-    """Добавить новую задачу."""
-    task = storage.add_task(title, description)
-    click.echo(f"Задача добавлена: {task}")
-
-
-@cli.command()
-@click.argument("task_id", type=int)
-def get(task_id):
-    """Показать задачу по ID."""
-    task = storage.get_task_by_id(task_id)
-    if task:
-        click.echo(str(task))
-    else:
-        click.echo(f"Задача с ID {task_id} не найдена.")
-
-
-@cli.command()
-@click.argument("task_id", type=int)
-@click.option("--title", "-t", help="Новый заголовок")
-@click.option("--description", "-d", help="Новое описание")
-@click.option(
-    "--status",
-    "-s",
-    type=click.Choice(Task.VALID_STATUSES, case_sensitive=False),
-    help="Новый статус",
-)
-def update(task_id, title, description, status):
-    """Обновить задачу."""
-    # Собираем только те параметры, которые передал пользователь
-    kwargs = {}
-    if title:
-        kwargs["title"] = title
-    if description:
-        kwargs["description"] = description
-    if status:
-        kwargs["status"] = status
-
-    if not kwargs:
-        click.echo("Не указано ни одного поля для обновления.")
+@click.option('--username', prompt=True)
+@click.option('--email', prompt=True)
+@click.option('--password', prompt=True, hide_input=True, confirmation_prompt=True)
+def create_user(username, email, password):
+    """Создать нового пользователя."""
+    if User.query.filter_by(username=username).first():
+        click.echo(f"❌ Пользователь {username} уже существует")
         return
 
-    updated = storage.update_task(task_id, **kwargs)
-    if updated:
-        click.echo(f"Задача обновлена: {updated}")
-    else:
-        click.echo(f"Задача с ID {task_id} не найдена.")
+    if User.query.filter_by(email=email).first():
+        click.echo(f"❌ Email {email} уже используется")
+        return
+
+    user = User(username=username, email=email)
+    user.set_password(password)
+    db.session.add(user)
+    db.session.commit()
+    click.echo(f"✅ Пользователь {username} создан (ID: {user.id})")
 
 
 @cli.command()
-@click.argument("task_id", type=int)
-def delete(task_id):
-    """Удалить задачу."""
-    if storage.delete_task(task_id):
-        click.echo(f"Задача с ID {task_id} удалена.")
+@click.option('--username', prompt=True)
+@click.option('--password', prompt=True, hide_input=True)
+def login(username, password):
+    """Проверить вход пользователя (показать токен)."""
+    user = User.query.filter_by(username=username).first()
+    if user and user.check_password(password):
+        click.echo(f"✅ Вход выполнен")
+        click.echo(f"   ID: {user.id}")
+        click.echo(f"   Токен: {user.get_token()}")
     else:
-        click.echo(f"Задача с ID {task_id} не найдена.")
+        click.echo(f"❌ Неверное имя пользователя или пароль")
 
 
-if __name__ == "__main__":
-    cli()
+# ============ РАБОТА С ЗАДАЧАМИ ============
+
+@cli.command()
+@click.option('--username', prompt=True)
+@click.option('--password', prompt=True, hide_input=True)
+def list_tasks(username, password):
+    """Показать все задачи пользователя."""
+    user = User.query.filter_by(username=username).first()
+    if not user or not user.check_password(password):
+        click.echo("❌ Ошибка аутентификации")
+        return
+
+    tasks = Task.query.filter_by(user_id=user.id).all()
+    if not tasks:
+        click.echo("📭 Нет задач")
+        return
+
+    for task in tasks:
+        status_icon = "✅" if task.status == "done" else "⏳"
+        click.echo(f"{status_icon} [{task.id}] {task.title} (приоритет: {task.priority})")
+
+
+@cli.command()
+@click.option('--username', prompt=True)
+@click.option('--password', prompt=True, hide_input=True)
+@click.option('--title', prompt=True)
+@click.option('--description', default='')
+@click.option('--priority', default=1, type=int)
+def add_task(username, password, title, description, priority):
+    """Добавить новую задачу."""
+    user = User.query.filter_by(username=username).first()
+    if not user or not user.check_password(password):
+        click.echo("Ошибка аутентификации")
+        return
+
+    task = Task(
+        title=title,
+        description=description,
+        priority=priority,
+        user_id=user.id
+    )
+    db.session.add(task)
+    db.session.commit()
+    click.echo(f"Задача '{title}' создана (ID: {task.id})")
+
+
+@cli.command()
+@click.option('--username', prompt=True)
+@click.option('--password', prompt=True, hide_input=True)
+@click.option('--task-id', type=int, prompt=True)
+def complete_task(username, password, task_id):
+    """Отметить задачу как выполненную."""
+    user = User.query.filter_by(username=username).first()
+    if not user or not user.check_password(password):
+        click.echo("Ошибка аутентификации")
+        return
+
+    task = Task.query.filter_by(id=task_id, user_id=user.id).first()
+    if not task:
+        click.echo(f"Задача {task_id} не найдена")
+        return
+
+    task.status = "done"
+    db.session.commit()
+    click.echo(f"Задача '{task.title}' выполнена!")

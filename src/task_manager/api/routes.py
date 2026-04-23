@@ -1,81 +1,68 @@
 """Маршруты для веб-интерфейса."""
 
-from flask import Blueprint, render_template, request, redirect, url_for
-
 from .. import db
 from ..models import Task
 
-# Создаем группу маршрутов с префиксом /tasks
+from flask import Blueprint, render_template, request, redirect, url_for
+from flask_login import login_required, current_user  # ← добавляем
+from .. import db
+from ..models import Task
+
 bp = Blueprint('tasks', __name__, url_prefix='/tasks')
 
 @bp.route('/')
+@login_required  # ← ЗАЩИТА!
 def list_tasks():
-    """Страница со списком всех задач."""
-    # Получаем все задачи из БД
-    tasks = Task.query.order_by(Task.created_at.desc()).all()
-
-    # Отправляем их в шаблон
+    """Список задач текущего пользователя."""
+    # Показываем ТОЛЬКО задачи текущего пользователя
+    tasks = Task.query.filter_by(user_id=current_user.id).order_by(Task.created_at.desc()).all()
     return render_template('tasks/list.html', tasks=tasks)
 
 @bp.route('/<int:task_id>')
+@login_required
 def show_task(task_id):
     """Страница деталей задачи."""
-    task = Task.query.get_or_404(task_id)
+    # Проверяем, что задача принадлежит пользователю
+    task = Task.query.filter_by(id=task_id, user_id=current_user.id).first_or_404()
     return render_template('tasks/show.html', task=task)
 
 @bp.route('/add', methods=['GET', 'POST'])
+@login_required
 def add_task():
     """Добавление новой задачи."""
     if request.method == 'POST':
-        # Получаем данные из формы
-        title = request.form['title']
-        description = request.form.get('description', '')
-        priority = int(request.form.get('priority', 1))
-
-        # Создаем задачу в БД
         task = Task(
-            title=title,
-            description=description,
-            priority=priority
+            title=request.form['title'],
+            description=request.form.get('description', ''),
+            priority=int(request.form.get('priority', 1)),
+            user_id=current_user.id  # ← ПРИВЯЗЫВАЕМ к пользователю
         )
         db.session.add(task)
         db.session.commit()
-
-        # Перенаправляем на страницу созданной задачи
         return redirect(url_for('tasks.show_task', task_id=task.id))
-
-    # GET запрос — показываем форму
     return render_template('tasks/add.html')
 
 @bp.route('/<int:task_id>/edit', methods=['GET', 'POST'])
+@login_required
 def edit_task(task_id):
     """Редактирование задачи."""
-    task = Task.query.get_or_404(task_id)
+    task = Task.query.filter_by(id=task_id, user_id=current_user.id).first_or_404()
 
     if request.method == 'POST':
-        # Получаем статус из формы
-        status = request.form['status']
-
-        # Валидация статуса
-        if status not in Task.VALID_STATUSES:
-            # Можно вернуть ошибку или использовать текущий статус
-            status = task.status
-
-        # Обновляем поля
         task.title = request.form['title']
         task.description = request.form.get('description', '')
         task.priority = int(request.form.get('priority', 1))
-        task.status = status
-
+        task.status = request.form['status']
         db.session.commit()
         return redirect(url_for('tasks.show_task', task_id=task.id))
 
-    return render_template('tasks/edit.html', task=task)    
+    return render_template('tasks/edit.html', task=task) 
 
-@bp.route('/<int:task_id>/delete', methods=['POST']) 
-def delete_task(task_id): 
-    """Удаление задачи.""" 
-    task = Task.query.get_or_404(task_id) 
-    db.session.delete(task) 
-    db.session.commit() 
+@bp.route('/<int:task_id>/delete', methods=['POST'])
+@login_required
+def delete_task(task_id):
+    """Удаление задачи."""
+    task = Task.query.filter_by(id=task_id, user_id=current_user.id).first_or_404()
+    db.session.delete(task)
+    db.session.commit()
     return redirect(url_for('tasks.list_tasks'))

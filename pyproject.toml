@@ -2,7 +2,7 @@
 name = "task-manager-flask" # Новое имя проекта
 version = "0.2.0" # Повышаем версию для Flask
 requires-python = ">=3.9"
-dependencies = ["click>=8.0", "flask>=2.0", "flask-sqlalchemy>=3.0", "flask-migrate>=4.0"]
+dependencies = ["click>=8.0", "flask>=2.0", "flask-sqlalchemy>=3.0", "flask-migrate>=4.0","python-dotenv>=1.0.0","flask-login>=0.6.0","itsdangerous>=2.0.0","werkzeug>=2.0"]
 
 [project.scripts]
 tasks = "task_manager.cli:cli" # Заменим на короткое имя

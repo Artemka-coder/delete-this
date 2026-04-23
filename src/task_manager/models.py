@@ -2,6 +2,11 @@
 
 from typing import Any, Dict
 from datetime import datetime, timezone
+from flask_login import UserMixin
+from flask import current_app
+from itsdangerous import URLSafeTimedSerializer
+from werkzeug.security import generate_password_hash, check_password_hash
+from . import db
 
 from sqlalchemy.orm import validates 
 
@@ -17,7 +22,9 @@ class Task(db.Model):
     description = db.Column(db.Text, default='')
     status = db.Column(db.String(20), default='pending')
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     priority = db.Column(db.Integer, default=3)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
 
     VALID_STATUSES = ["pending", "in_progress", "completed"]
     VALID_PRIORITY = [1, 2, 3]
@@ -38,35 +45,43 @@ class Task(db.Model):
             raise ValueError(f"Приоритет должен быть одним из: {self.VALID_PRIORITY}") 
         return value
 
-    def to_dict(self) -> Dict[str, Any]:
-        """Преобразует задачу в словарь для сохранения в JSON."""
+    def to_dict(self):
         return {
             "id": self.id,
             "title": self.title,
             "description": self.description,
             "status": self.status,
-            "created_at": self.created_at.isoformat(),
             "priority": self.priority,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
 
-    @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "Task":
-        """Создает задачу из словаря (загруженного из JSON)."""
-        task = cls(
-            title=data["title"],
-            description=data.get("description", ""),
-        )
-        task.id=data["id"]
+class User(UserMixin, db.Model):
+    __tablename__ = 'users'
 
-        # Восстанавливаем статус, если он есть в данных
-        if "status" in data:
-            task.status = data["status"]
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(128))
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
-        # Восстанавливаем дату создания, если она есть
-        if "created_at" in data:
-            # Преобразуем строку обратно в datetime
-            task.created_at = datetime.fromisoformat(data["created_at"])
-        else:
-            task.created_at = datetime.now(timezone.utc)
+    tasks = db.relationship('Task', backref='user', lazy=True)
 
-        return task
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+    def get_token(self):
+        """Создает подписанный токен для API-аутентификации."""
+        s = URLSafeTimedSerializer(current_app.config['SECRET_KEY'])
+        return s.dumps(self.id)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "username": self.username,
+            "email": self.email,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
